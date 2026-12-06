@@ -10,13 +10,23 @@ fn inset(input: String) -> String {
     format!("\t{}", &input.replace("\n", "\n\t"))
 }
 
+fn force_as_list(store: &Store, node: NamedOrBlankNode) -> Vec<NamedOrBlankNode> {
+    match get_idnodelist(store, node.as_ref()){
+        Some(x) => x,
+        None => vec![node],
+    }
+}
+
 fn get_proplist(store: &Store, node: NamedOrBlankNodeRef, pred: NamedNodeRef) -> Option<Vec<NamedOrBlankNode>> {
     let listbase = match query_obj(store, node, pred){
         None => {return None;},
         Some(x) => x,
     };
     match TryInto::<NamedOrBlankNode>::try_into(listbase) {
-        Err(_e) => None,
+        Err(e) => {
+            eprintln!("get_proplist failed with {}", e);
+            None
+        },
         Ok(x) => get_idnodelist(store, x.as_ref()),
     }
 }
@@ -27,12 +37,18 @@ fn get_idnodelist(store: &Store, node: NamedOrBlankNodeRef) -> Option<Vec<NamedO
     let mut x: NamedOrBlankNode = node.into();
     while x.as_ref() != rdf_nil {
         match query_obj(store, x.as_ref(), rdf::FIRST){
-            None => {return None;},
+            None => {
+                eprintln!("ERROR get_idnodelist no valid rdf:first target");
+                return None;
+            },
             Some(first) => {ret.push(first);},
         }
         x = match query_obj(store, x.as_ref(), rdf::REST) {
             Some(new_base) => new_base,
-            None => {return None;},
+            None => {
+                eprintln!("ERROR get_idnodelist no valid rdf:rest target");
+                return None;
+            },
         };
     }
     Some(ret)
@@ -43,7 +59,10 @@ fn query_obj(store: &Store, node: NamedOrBlankNodeRef, pred: NamedNodeRef) -> Op
     match query_term(store, node, pred) {
         Some(term) => match TryInto::<NamedOrBlankNode>::try_into(term) {
             Ok(ret) => Some(ret),
-            Err(_e) => None,
+            Err(e) => {
+                eprintln!("query_obj got term but no identified node for predicate {} ({})", pred, e);
+                None
+            },
         },
         None => None,
     }
@@ -55,7 +74,10 @@ fn query_literal(store: &Store, node: NamedOrBlankNodeRef, pred: NamedNodeRef) -
         Some(term) => {
             match TryInto::<Literal>::try_into(term) {
             Ok(ret) => Some(ret),
-            Err(_e) => None,
+            Err(_e) => {
+                eprintln!("query_literal got term but no literal for predicate {}", pred);
+                None
+            },
         }},
         None => None,
     }
@@ -334,8 +356,8 @@ fn print_expression(store: &Store, node: NamedOrBlankNodeRef) -> Option<String> 
         None => {},
     }
     eprintln!("failed to print expression: {}\n", print_nodeinfo(store, node));
-    //None
-    Some("(fail)".to_owned())
+    None
+    //Some("(fail)".to_owned())
 }
 
 
@@ -439,34 +461,18 @@ fn print_function(store: &Store, node: NamedOrBlankNodeRef) -> Option<String> {
         None => {},
         Some(_x) => {return print_assert(store, node);}
     }
-    match query_obj(store, node, clips::find_all_facts) {
-        None => {},
-        Some(_x) => {return print_find_facts(store, node);}
-    }
-    match query_obj(store, node, clips::find_fact) {
-        None => {},
-        Some(_x) => {return print_find_facts(store, node);}
-    }
-    match query_obj(store, node, clips::any_factp) {
-        None => {},
-        Some(_x) => {return print_find_facts(store, node);}
-    }
-    match query_obj(store, node, clips::do_for_all_facts) {
-        None => {},
-        Some(_x) => {return print_find_facts(store, node);}
-    }
-    match query_obj(store, node, clips::do_for_fact) {
-        None => {},
-        Some(_x) => {return print_find_facts(store, node);}
+
+    if is_find_facts(store, node){
+        return print_find_facts(store, node);
     }
 
     let mut ret = "(".to_owned();
-    match query_obj(store, node, clips::function_name) {
+    match query_literal(store, node, clips::function_name) {
         None => {return None;},
-        Some(x) => {match print_term(store, x.as_ref()){
-            None => {return None;},
-            Some(y) => {ret.push_str(&y);},
-        }},
+        Some(x) => {
+            let name = format!("{}", x.value());
+            ret.push_str(&name);
+        },
     }
     match get_proplist(store, node, clips::function_args){
         None => {},
@@ -492,42 +498,104 @@ fn print_assert(store: &Store, node: NamedOrBlankNodeRef) -> Option<String> {
 }
 
 
+fn is_find_facts(store: &Store, node: NamedOrBlankNodeRef) -> bool
+{
+    if check_triple(store, node, rdf::TYPE, clips::FindAllFacts.into()){
+        true
+    } else if check_triple(store, node, rdf::TYPE, clips::FindFact.into()){
+        true
+    } else if check_triple(store, node, rdf::TYPE, clips::AnyFactp.into()){
+        true
+    } else if check_triple(store, node, rdf::TYPE, clips::DoForAllFacts.into()){
+        true
+    } else if check_triple(store, node, rdf::TYPE, clips::DoForFact.into()){
+        true
+    } else {
+        false
+    }
+}
+
 fn print_find_facts(store: &Store, node: NamedOrBlankNodeRef) -> Option<String>
 {
-    let cmd = if check_triple(store, node, rdf::TYPE, clips::find_all_facts.into()){
+    let cmd = if check_triple(store, node, rdf::TYPE, clips::FindAllFacts.into()){
         "find-all-facts"
-    } else if check_triple(store, node, rdf::TYPE, clips::find_fact.into()){
+    } else if check_triple(store, node, rdf::TYPE, clips::FindFact.into()){
         "find-fact"
-    } else if check_triple(store, node, rdf::TYPE, clips::any_factp.into()){
+    } else if check_triple(store, node, rdf::TYPE, clips::AnyFactp.into()){
         "any-factp"
-    } else if check_triple(store, node, rdf::TYPE, clips::do_for_all_facts.into()){
+    } else if check_triple(store, node, rdf::TYPE, clips::DoForAllFacts.into()){
         "do-for-all-facts"
-    } else if check_triple(store, node, rdf::TYPE, clips::do_for_fact.into()){
+    } else if check_triple(store, node, rdf::TYPE, clips::DoForFact.into()){
         "do-for-fact"
     } else {
+        eprintln!("Tried to print_facts but failed due to wrong type");
         return None;
     };
-    let qq = match get_proplist(store, node, clips::fact_set_template){
+    let fact_set_base = match query_obj(store, node, clips::fact_set_template){
         Some(x) => x,
-        None => vec![],
+        None => {
+            eprintln!("Missing fact-set-template");
+            return None;
+        }
     };
+    let qq = force_as_list(store, fact_set_base);
     let mut fact_set_template = String::new();
     for item in qq {
         fact_set_template.push_str(" ");
-        let x1 = query_literal(store, item.as_ref(), clips::fact_set_member_variable)?;
-        let x2 = query_literal(store, item.as_ref(), clips::deftemplate_name)?;
-        fact_set_template.push_str(&format!("({} {})", x1.value(), x2.value()));
+        let x1 = match query_obj(store, item.as_ref(), clips::fact_set_member_variable) {
+            Some(var) => match print_variable(store, var.as_ref()){
+                Some(var_print) => var_print,
+                None => {
+                    eprintln!("fact-set-member-variable didnt target variable");
+                    return None;
+                }
+            },
+            None => {
+                eprintln!("asdf1: {}\n", print_nodeinfo(store, item.as_ref()));
+                return None;
+            }
+        };
+        let x2 = match query_literal(store, item.as_ref(), clips::deftemplate_name){
+            Some(x) => x,
+            None => {
+                eprintln!("asdf2: {}\n", print_nodeinfo(store, item.as_ref()));
+                return None;
+            }
+        };
+        fact_set_template.push_str(&format!("({} {})", x1, x2.value()));
     }
-    let query = query_obj(store, node, clips::query)?;
-    let querystring = print_function(store, query.as_ref())?;
+    let query = match query_obj(store, node, clips::query){
+        Some(x) => x,
+        None => {
+            eprintln!("brubru1");
+            return None;
+        }
+    };
+    let querystring = match print_function(store, query.as_ref()){
+        Some(x) => x,
+        None => {
+            eprintln!("brubru2");
+            return None;
+        }
+    };
     //if do for all facts:
-    let qq2 = get_proplist(store, node, clips::action)?;
+    let qq2 = match get_proplist(store, node, clips::action){
+        Some(x) => x,
+        None => vec![],
+    };
     let mut actionstring = String::new();
     for x in qq2 {
         actionstring.push_str(" ");
-        actionstring.push_str(&print_function(store, x.as_ref())?);
+        let tmpaction = match print_function(store, x.as_ref()){
+            Some(x) => x,
+            None => {
+                eprintln!("brubru4");
+                return None;
+            }
+        };
+        actionstring.push_str(&tmpaction);
     }
-    Some(format!("({} {} {})", cmd, fact_set_template, actionstring))
+    Some(format!("({} ({}) {} {})", cmd, fact_set_template, querystring, actionstring))
 }
 
 
