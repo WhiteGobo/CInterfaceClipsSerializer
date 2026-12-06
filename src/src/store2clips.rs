@@ -335,7 +335,7 @@ fn print_variableslot(store: &Store, node: NamedOrBlankNodeRef) -> Option<String
         Some(x) => x,
         None => {return None;},
     };
-    Some(format!("?{}:{}", varname, slotname.value()))
+    Some(format!("?{}:{}", varname.value(), slotname.value()))
 }
 
 fn print_expression(store: &Store, node: NamedOrBlankNodeRef) -> Option<String> {
