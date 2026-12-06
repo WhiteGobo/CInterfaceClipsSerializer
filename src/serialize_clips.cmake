@@ -1,0 +1,8 @@
+add_executable(CInterfaceClipsSerializer_serialize_clips
+	serialize_clips.c
+)
+target_link_libraries(CInterfaceClipsSerializer_serialize_clips
+	CInterfaceClipsSerializer
+	Mime2Rdf4C
+	cwalk
+)

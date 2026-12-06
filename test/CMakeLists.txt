@@ -17,3 +17,5 @@ add_test(NAME ${testname}
 	"--conclusion" "${CMAKE_CURRENT_SOURCE_DIR}/testoutput.regex"
 )
 set_property(TEST "${testname}" PROPERTY LABELS "CInterfaceClipsSerializer")
+
+add_subdirectory(serialize_clips)

@@ -8,6 +8,16 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(Corrosion)
 
+#program
+
+FetchContent_Declare(
+	Mime2Rdf4C
+	GIT_REPOSITORY https://github.com/WhiteGobo/Mime2Rdf4C.git
+	#GIT_TAG 8b244ca1826c024a641d98f0bb52e3c649e79972
+	FIND_PACKAGE_ARGS
+)
+FetchContent_MakeAvailable(Mime2Rdf4C)
+
 #testing
 
 FetchContent_Declare(

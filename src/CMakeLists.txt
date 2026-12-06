@@ -8,3 +8,5 @@ target_sources(CInterfaceClipsSerializer INTERFACE
 )
 
 #corrosion_install(TARGETS CInterfaceOxTTL EXPORT CInterfaceOxTTLtargets)
+
+include(serialize_clips.cmake)

@@ -1,0 +1,66 @@
+@prefix ns1: <http://clips.script/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+
+[] a ns1:Defrule ;
+    ns1:action ( [ ns1:function-args ( [ ns1:function-args ( [ a ns1:FindAllFacts ;
+                                        ns1:fact-set-template [ ns1:deftemplate-name "Frame" ;
+                                                ns1:fact-set-member-variable _:n622985288f5842139e475c795062ff11b61 ] ;
+                                        ns1:query [ ns1:function-args ( _:n622985288f5842139e475c795062ff11b63 [ ns1:member-slot-name "object" ;
+                                                            ns1:member-variable _:n622985288f5842139e475c795062ff11b61 ] ) ;
+                                                ns1:function-name "eq" ] ] ) ;
+                            ns1:function-name "expand$" ] ) ;
+                ns1:function-name "retract" ] [ ns1:assert [ ns1:deftemplate-name "Frame" ;
+                        ns1:slot ( [ ns1:field ( _:n622985288f5842139e475c795062ff11b63 ) ;
+                                    ns1:slot-name "object" ] [ ns1:field ( [ ns1:symbol "<http://example.org/example#discount>" ] ) ;
+                                    ns1:slot-name "slotkey" ] [ ns1:field ( [ ns1:string "\"0\"" ] ) ;
+                                    ns1:slot-name "slotvalue" ] ) ] ] ) ;
+    ns1:conditional-element ( [ a ns1:TemplatePatternCE ;
+                ns1:deftemplate-name "Frame" ;
+                ns1:slot ( [ ns1:constraint _:n622985288f5842139e475c795062ff11b63 ;
+                            ns1:slot-name "object" ] [ ns1:constraint [ ns1:symbol "<http://example.org/example#status>" ] ;
+                            ns1:slot-name "slotkey" ] [ ns1:constraint [ ns1:string "\"normal\"" ] ;
+                            ns1:slot-name "slotvalue" ] ) ] [ a ns1:TemplatePatternCE ;
+                ns1:deftemplate-name "Frame" ;
+                ns1:slot ( [ ns1:constraint _:n622985288f5842139e475c795062ff11b63 ;
+                            ns1:slot-name "object" ] [ ns1:constraint [ ns1:symbol "<http://example.org/example#discount>" ] ;
+                            ns1:slot-name "slotkey" ] [ ns1:constraint [ ns1:string "\"10\"" ] ;
+                            ns1:slot-name "slotvalue" ] ) ] ) ;
+    ns1:rule-name "rule0" .
+
+[] a ns1:Defrule ;
+    ns1:action ( [ ns1:assert [ ns1:deftemplate-name "Frame" ;
+                        ns1:slot ( [ ns1:field ( [ ns1:symbol "<http://example.org/example#john>" ] ) ;
+                                    ns1:slot-name "object" ] [ ns1:field ( [ ns1:symbol "<http://example.org/example#status>" ] ) ;
+                                    ns1:slot-name "slotkey" ] [ ns1:field ( [ ns1:string "\"unkown\"" ] ) ;
+                                    ns1:slot-name "slotvalue" ] ) ] ] ) ;
+    ns1:conditional-element ( [ a ns1:NotCE ;
+                ns1:conditional-element ( [ a ns1:TemplatePatternCE ;
+                            ns1:deftemplate-name "Frame" ;
+                            ns1:slot ( [ ns1:constraint [ ns1:symbol "<http://example.org/example#john>" ] ;
+                                        ns1:slot-name "object" ] [ ns1:constraint [ ns1:symbol "<http://example.org/example#status>" ] ;
+                                        ns1:slot-name "slotkey" ] [ ns1:constraint [ ns1:string "\"normal\"" ] ;
+                                        ns1:slot-name "slotvalue" ] ) ] ) ] ) ;
+    ns1:rule-name "rule1" .
+
+[] a ns1:Deffacts ;
+    ns1:rhs-pattern ( [ ns1:deftemplate-name "Frame" ;
+                ns1:slot ( [ ns1:field ( _:n622985288f5842139e475c795062ff11b7 ) ;
+                            ns1:slot-name "object" ] [ ns1:field ( [ ns1:symbol "<http://example.org/example#discount>" ] ) ;
+                            ns1:slot-name "slotkey" ] [ ns1:field ( [ ns1:string "\"10\"" ] ) ;
+                            ns1:slot-name "slotvalue" ] ) ] [ ns1:deftemplate-name "Frame" ;
+                ns1:slot ( [ ns1:field ( _:n622985288f5842139e475c795062ff11b7 ) ;
+                            ns1:slot-name "object" ] [ ns1:field ( [ ns1:symbol "<http://example.org/example#status>" ] ) ;
+                            ns1:slot-name "slotkey" ] [ ns1:field ( [ ns1:string "\"normal\"" ] ) ;
+                            ns1:slot-name "slotvalue" ] ) ] ) .
+
+_:n622985288f5842139e475c795062ff11b61 a ns1:Variable,
+        <http://example.com/Variable> ;
+    ns1:variable-name "fct1" .
+
+_:n622985288f5842139e475c795062ff11b7 ns1:symbol "<http://example.org/example#john>" .
+
+_:n622985288f5842139e475c795062ff11b63 a ns1:Variable,
+        <http://example.com/Variable> ;
+    ns1:variable-name "X" .
+
