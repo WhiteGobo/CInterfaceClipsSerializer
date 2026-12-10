@@ -16,13 +16,16 @@ static int parse_args(int argc, char *argv[]);
 static int process_input();
 static int set_default_inputformat();
 static char* load_input_into_memory(const char* filepath);
+static void print_help(char* cmd);
 
 int main(int argc, char *argv[]){
 	int err;
 	err = parse_args(argc, argv);
-	if (0 != err){
+	if (0 < err){
 		fprintf(stderr, "parsing args failed\n");
 		exit(EXIT_FAILURE);
+	} else if (err < 0){//has print help and exit
+		exit(EXIT_SUCCESS);
 	}
 	if(inputformat == NULL){
 		err = set_default_inputformat();
@@ -93,18 +96,35 @@ static int set_default_inputformat(){
 	return 0;
 }
 
+static void print_help(char* cmd){
+	fprintf(stdout, "usage: %s "
+			"[input] "
+			"[-i input | -f format | --help]\n", cmd);
+}
+
 static struct option parse_options[] = {
 	{"input", required_argument, NULL, 'i'},
 	{"inputformat", required_argument, NULL, 'f'},
+	{"help", no_argument, NULL, 'h'},
         {NULL, 0, NULL, 0}
 };
+
+static int parse_positional_args(int argc, char* argv[]){
+	int option_index = 1;
+	if(argc < option_index || argv[option_index][0] == '-'){
+		return option_index;
+	}
+	inputfile = argv[option_index];
+	option_index += 1;
+	return option_index;
+}
 
 static int parse_args(int argc, char *argv[]){
 	int err = 0;
 	int c = 0;
-	int option_index;
+	int option_index = parse_positional_args(argc, argv);
 	while(c != -1){
-		c = getopt_long(argc, argv, "fi",
+		c = getopt_long(argc, argv, "fi:",
 				parse_options, &option_index);
 		switch(c){
 			case -1: //end of arguments
@@ -113,9 +133,11 @@ static int parse_args(int argc, char *argv[]){
 				inputformat = optarg;
 				break;
 			case 'i':
-				fprintf(stderr, "inputfile: %s\n", optarg);
 				inputfile = optarg;
 				break;
+			case 'h':
+				print_help(argv[0]);
+				return -1;
 			default:
 				fprintf(stderr, "unrecognized argument\n");
 				err = 1;
@@ -123,7 +145,10 @@ static int parse_args(int argc, char *argv[]){
 		}
 	}
 	if (inputfile == NULL){
-		return 2;
+		err = 1;
+	}
+	if(err != 0){
+		print_help(argv[0]);
 	}
 	return err;
 }
