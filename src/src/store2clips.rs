@@ -89,7 +89,10 @@ fn query_term(store: &Store, node: NamedOrBlankNodeRef, pred: NamedNodeRef) -> O
     for x in q {
         match x {
             Ok(y) => {return Some(y.object);},
-            Err(_e) => {return None;},
+            Err(e) => {
+                eprintln!("Error during query_term: {}", e);
+                return None;
+            },
         }
     }
     None
@@ -135,11 +138,17 @@ fn print_defrule(store: &Store, node: NamedOrBlankNodeRef) -> Option<String> {
         }
     }
     let conditions = match print_defrule_condition(store, node) {
-        None => {return None;},
+        None => {
+            eprintln!("Defrule failed to generate condition");
+            return None;
+        },
         Some(x) => inset(x),
     };
     let actions = match print_defrule_action(store, node) {
-        None => {return None;},
+        None => {
+            eprintln!("Defrule failed to generate actions");
+            return None;
+        },
         Some(x) => inset(x),
     };
     Some(format!("(defrule {} {}\n{}\n\t=>\n{}\n)",
@@ -234,7 +243,10 @@ fn print_assigned_pattern_ce(store: &Store, node: NamedOrBlankNodeRef) -> Option
 
 fn print_template_pattern_ce(store: &Store, node: NamedOrBlankNodeRef) -> Option<String>
 {
-    let deftemplate = query_literal(store, node, clips::deftemplate_name)?;
+    let deftemplate = match query_literal(store, node, clips::deftemplate_name){
+        Some(x) => x,
+        None => {return None;},
+    };
     let qq = match get_proplist(store, node, clips::slot){
         None => vec![],
         Some(x) => x,
@@ -242,7 +254,11 @@ fn print_template_pattern_ce(store: &Store, node: NamedOrBlankNodeRef) -> Option
     let mut tmp = String::new();
     for x in qq {
         tmp.push_str(" ");
-        tmp.push_str(&print_lhs_slot(store, x.as_ref())?);
+        let slot = match print_lhs_slot(store, x.as_ref()){
+            Some(x) => x,
+            None => {return None;},
+        };
+        tmp.push_str(&slot);
     }
     Some(format!("({} {})", deftemplate.value(), tmp))
 }
@@ -250,7 +266,7 @@ fn print_template_pattern_ce(store: &Store, node: NamedOrBlankNodeRef) -> Option
 
 fn print_conditional_element(store: &Store, node: NamedOrBlankNodeRef) -> Option<String>
 {
-    if check_triple(store, node, rdf::TYPE, clips::AssignedPatternCE.into()){
+    let ret = if check_triple(store, node, rdf::TYPE, clips::AssignedPatternCE.into()){
         print_assigned_pattern_ce(store, node)
     } else if check_triple(store, node, rdf::TYPE, clips::TemplatePatternCE.into()){
         print_template_pattern_ce(store, node)
@@ -265,7 +281,15 @@ fn print_conditional_element(store: &Store, node: NamedOrBlankNodeRef) -> Option
     } else if check_triple(store, node, rdf::TYPE, clips::OrCE.into()){
         print_multi_ce(store, node)
     } else {
+        eprintln!("Condition has no handled type: {}\n", print_nodeinfo(store, node));
         None
+    };
+    match ret {
+        Some(x) => {return Some(x);},
+        None => {
+            eprintln!("thing failed");
+            return None;
+        }
     }
 }
 
@@ -468,7 +492,10 @@ fn print_function(store: &Store, node: NamedOrBlankNodeRef) -> Option<String> {
 
     let mut ret = "(".to_owned();
     match query_literal(store, node, clips::function_name) {
-        None => {return None;},
+        None => {
+            eprintln!("Missing function name({}) for node {}", clips::function_name, print_nodeinfo(store, node));
+            return None;
+        },
         Some(x) => {
             let name = format!("{}", x.value());
             ret.push_str(&name);
@@ -644,7 +671,14 @@ fn print_rhs_field(store: &Store, node: NamedOrBlankNodeRef) -> Option<String> {
 
 
 fn print_test_ce(store: &Store, node: NamedOrBlankNodeRef) -> Option<String> {
-    let function = print_function(store, node)?;
+    let functionnode = match query_obj(store, node, clips::function_call){
+        Some(x) => x,
+        None => {
+            eprintln!("Missing function for TestCE: {}", print_nodeinfo(store, node));
+            return None;
+        }
+    };
+    let function = print_function(store, functionnode.as_ref())?;
     Some(format!("(test {})", function))
 }
 
