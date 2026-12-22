@@ -143,18 +143,91 @@ fn generate_lang_literal(
 }
 
 
+fn transform_n3_to_ox(value: *const c_char) -> Result<Vec<u8>, ()> {
+    use std::cmp::min;
+    let mut qq: Vec<u8> = Vec::new();
+    let val_bytes: &[u8] = match unsafe{ CStr::from_ptr(value) }.to_str() {
+        Ok(x) => x.as_bytes(),
+        Err(_) => {return Err(());},
+    };
+    let mut i: usize = 0;
+    while let Some(x) = val_bytes.get(i..min(i+2, val_bytes.len())) {
+        match x {
+            //TODO missing \UXXXXXXXX
+            [b'\\', b'u'] => {
+                let symbol = match val_bytes.get(i+2..i+6) {
+                    Some([a, b, c, d]) => {
+                        transform_unicode_to_utf8([*a, *b, *c, *d])
+                    },
+                    Some(_) | None => {
+                        return Err(());
+                    },
+                };
+                match symbol {
+                    Ok(sym) => {qq.extend(sym.as_bytes());},
+                    Err(_e) => {return Err(());},
+                }
+                i+=5;
+            },
+            [b'\\', b'\\'] => {
+                i+=1; qq.push(b'\\');
+            },
+            [b'\\', b'n'] => {
+                i+=1; qq.push(b'\n');
+            },
+            [b'\\', b't'] => {
+                i+=1; qq.push(b'\t');
+            },
+            [b'\\', b'\''] => {
+                i+=1; qq.push(b'\'');
+            },
+            [b'\\', b'\"'] => {
+                i+=1; qq.push(b'\"');
+            },
+            [a, _] | [a] => {
+                qq.push(*a);
+            },
+            _ => {break;},
+        }
+        i += 1;
+    }
+    Ok(qq)
+}
+
+
+fn transform_unicode_to_utf8(value: [u8; 4]) -> Result<String, ()> {
+    let value_str = match str::from_utf8(&value){
+        Ok(x) => x,
+        Err(_e) => {return Err(());},
+    };
+    let value_int = match u16::from_str_radix(value_str, 16){
+        Ok(x) => x,
+        Err(_e) => {return Err(());},
+    };
+    Ok(String::from_utf16_lossy(&[value_int]))
+}
+
+
 fn generate_typed_literal(
     value: *const c_char, value_suffix: *const c_char,
 ) -> Result<Literal, ()> {
     if value.is_null(){
         return Err(());
     }
-    let obj = match unsafe{ CStr::from_ptr(value) }.to_str() {
+    let qq = match transform_n3_to_ox(value){
         Ok(x) => x,
-        Err(_) => {return Err(());},
+        Err(e) => {return Err(e);},
     };
+    let qq2 = match str::from_utf8(qq.as_slice()){
+        Ok(x) => x,
+        Err(e) => {return Err(());},
+    };
+    //let obj = match unsafe{ CStr::from_ptr(value) }.to_str() {
+    //    Ok(x) => x,
+    //    Err(_) => {return Err(());},
+    //};
     if value_suffix.is_null(){
-        Ok(Literal::new_simple_literal(obj).into())
+        Ok(Literal::new_simple_literal(qq2).into())
     } else {
         let suf_c = unsafe{ CStr::from_ptr(value_suffix) };
         let suf_iri = match suf_c.to_str() {
@@ -164,7 +237,7 @@ fn generate_typed_literal(
             },
             Err(_) => {return Err(());},
         };
-        Ok(Literal::new_typed_literal(obj, suf_iri).into())
+        Ok(Literal::new_typed_literal(qq2, suf_iri).into())
     }
 }
 
