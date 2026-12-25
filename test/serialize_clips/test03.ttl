@@ -1,0 +1,21 @@
+@prefix pred: <http://www.w3.org/2007/rif-builtin-predicate#> .
+@prefix func: <http://www.w3.org/2007/rif-builtin-function#> .
+@prefix ex: <http://example.org/example#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xs: <http://www.w3.org/2001/XMLSchema#> .
+@prefix localA: <http://white.gobo/local/u/a#> .
+@prefix clips: <http://clips.script/> .
+@prefix modelA: <http://white.gobo/modelA#> .
+@prefix rif: <http://www.w3.org/2007/rif#> .
+
+[] rdf:type clips:Defrule ;
+	 clips:conditional-element ([ rdf:type clips:TestCE ;
+			 clips:function-call [ clips:function-name "eq" ;
+				 clips:function-args ([ clips:string "\"javascript:if (navigator.browserLanguage == \\\'fr\\\') window.open(\\\'http://www.example.com/~b%C3%A9b%C3%A9\\\');\"" ] [ clips:function-name "<http://www.w3.org/2007/rif-builtin-function#escape-html-uri>" ;
+						 clips:function-args ([ clips:string "\"javascript:if (navigator.browserLanguage == \\\'fr\\\') window.open(\\\'http://www.example.com/~bébé\\\');\"" ]) ]) ] ]) ;
+	 clips:action ([ clips:assert [ clips:deftemplate-name "Atom" ;
+				 clips:slot ([ clips:slot-name "op" ;
+						 clips:field ([ clips:symbol "<http://example.org/example#ok>" ]) ] [ clips:slot-name "args" ;
+						 clips:field rdf:nil ]) ] ]) ;
+	 clips:rule-name "rule0" .
+[] clips:symbol "<http://www.w3.org/2007/rif-builtin-function#escape-html-uri>" .

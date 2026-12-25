@@ -1,0 +1,19 @@
+@prefix pred: <http://www.w3.org/2007/rif-builtin-predicate#> .
+@prefix func: <http://www.w3.org/2007/rif-builtin-function#> .
+@prefix ex: <http://example.org/example#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xs: <http://www.w3.org/2001/XMLSchema#> .
+@prefix localA: <http://white.gobo/local/u/a#> .
+@prefix clips: <http://clips.script/> .
+@prefix modelA: <http://white.gobo/modelA#> .
+@prefix rif: <http://www.w3.org/2007/rif#> .
+[] clips:action ([ clips:assert [ clips:slot ([ clips:slot-name "op" ;
+						 clips:field ([ clips:symbol "<http://example.org/example#ok>" ]) ] [ clips:slot-name "args" ;
+						 clips:field rdf:nil ]) ;
+				 clips:deftemplate-name "Atom" ] ]) ;
+	 clips:conditional-element ([ clips:function-call [ clips:function-name "<http://www.w3.org/2007/rif-builtin-predicate#matches>" ;
+				 clips:function-args ([ clips:string "\"abracadabra\"" ] [ clips:string "\"\\u005ea.*a$\"" ]) ] ;
+			 rdf:type clips:TestCE ]) ;
+	 clips:rule-name "rule0" ;
+	 rdf:type clips:Defrule .
+[] clips:symbol "<http://www.w3.org/2007/rif-builtin-predicate#matches>" .

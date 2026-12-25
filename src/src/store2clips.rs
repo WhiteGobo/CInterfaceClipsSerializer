@@ -460,6 +460,9 @@ fn print_term(store: &Store, node: NamedOrBlankNodeRef) -> Option<String> {
     Some("(fail)".to_owned())
 }
 
+fn as_double_escaped(input: &str) -> String{
+    input.split('\\').collect::<Vec<&str>>().join("\\\\")
+}
 
 fn print_constant(store: &Store, node: NamedOrBlankNodeRef) -> Option<String> {
     //Maybe just replace all of this with clips::lexeme or clips::value
@@ -473,7 +476,8 @@ fn print_constant(store: &Store, node: NamedOrBlankNodeRef) -> Option<String> {
         None => {},
         Some(x) => {
             //return Some(format!("\"{}\"", x.value()));
-            return Some(format!("{}", x.value()));
+            return Some(as_double_escaped(x.value()));
+            //return Some(format!("{}", x.value()));
         },
     }
     None
