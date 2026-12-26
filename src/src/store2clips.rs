@@ -161,14 +161,17 @@ fn print_defrule_condition(store: &Store, node: NamedOrBlankNodeRef) -> Option<S
         None => {return Some("".to_owned());},
         Some(x) => x,
     };
-    let mut ret = String::new();
+    let mut tmplist: Vec<String> = Vec::with_capacity(list.len());
     for item in list {
         match print_conditional_element(store, item.as_ref()){
             None => {return None;},
-            Some(x) => {ret.push_str(&x);},
+            Some(mut x) => {
+                x.insert_str(0, "\t");
+                tmplist.push(x);
+            },
         }
     }
-    Some(ret)
+    Some(tmplist.join("\n"))
 }
 
 
@@ -179,13 +182,17 @@ fn print_defrule_action(store: &Store, node: NamedOrBlankNodeRef) -> Option<Stri
         Some(x) => x,
     };
     let mut ret = String::new();
+    let mut tmplist: Vec<String> = Vec::with_capacity(list.len());
     for item in list {
         match print_action(store, item.as_ref()){
             None => {return None;},
-            Some(x) => {ret.push_str(&x);},
+            Some(mut x) => {
+                x.insert_str(0, "\t");
+                tmplist.push(x);
+            },
         }
     }
-    Some(ret)
+    Some(tmplist.join("\n"))
 }
 
 
